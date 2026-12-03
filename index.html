@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Control sensorial del Carrito IoT con el giroscopio y el acelerómetro del teléfono (práctica 5.2).">
+  <meta name="theme-color" content="#120f16">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'self' https://carrito-ximena.duckdns.org wss://carrito-ximena.duckdns.org; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Sensores IoT · Práctica 5.2 · Carrito IoT</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+        integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="saltar visually-hidden-focusable" href="#principal">Saltar al contenido</a>
+
+  <header class="barra">
+    <div class="marca">
+      <img src="assets/favicon.svg" alt="" width="38" height="38">
+      <div>
+        <h1>Sensores IoT</h1>
+        <p>Giroscopio y acelerómetro · Carrito IoT · Práctica 5.2</p>
+      </div>
+    </div>
+    <ul class="indicadores" aria-label="Estado de los servicios">
+      <li class="indicador" id="ind-sensores" data-estado="inactivo"><span class="ind-titulo">Sensores</span><span class="ind-valor">Apagados</span></li>
+      <li class="indicador" id="ind-wss" data-estado="inactivo"><span class="ind-titulo">WSS</span><span class="ind-valor">Sin sesión</span></li>
+      <li class="indicador" id="ind-api" data-estado="sin_verificar"><span class="ind-titulo">API AWS</span><span class="ind-valor">Sin verificar</span></li>
+      <li class="indicador" id="ind-rds" data-estado="sin_verificar"><span class="ind-titulo">RDS</span><span class="ind-valor">Sin verificar</span></li>
+    </ul>
+    <div class="sesion">
+      <span id="sesion-chip" class="chip-sesion" hidden><i class="bi bi-person-check" aria-hidden="true"></i> <span id="sesion-texto"></span></span>
+      <button id="btn-sesion" class="btn btn-contorno btn-sm" type="button"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> <span>Iniciar sesión</span></button>
+    </div>
+  </header>
+
+  <main id="principal" class="tablero" tabindex="-1">
+    <div class="columna">
+      <!-- ================= Teléfono ================= -->
+      <section class="tarjeta" aria-labelledby="t-telefono">
+        <div class="tarjeta-cab">
+          <h2 id="t-telefono"><i class="bi bi-phone" aria-hidden="true"></i> Teléfono, ejes y posición neutral</h2>
+          <span id="frecuencia" class="dato-suave">— Hz</span>
+        </div>
+        <div class="escena" id="escena">
+          <svg class="brujula" viewBox="-110 -110 220 220" aria-hidden="true">
+            <circle r="100" class="brujula-aro"/>
+            <path id="zona-cabina" class="brujula-zona" d=""/>
+            <g id="marcas"></g>
+            <line x1="0" y1="-100" x2="0" y2="-84" class="brujula-neutral"/>
+            <g id="aguja"><polygon points="0,-92 7,-70 -7,-70" class="brujula-aguja"/></g>
+          </svg>
+          <div class="telefono-marco" aria-hidden="true">
+            <div class="telefono" id="telefono">
+              <div class="telefono-pantalla">
+                <span class="eje eje-y">Y</span><span class="eje eje-x">X</span>
+                <span id="burbuja" class="burbuja"></span>
+              </div>
+            </div>
+          </div>
+          <p id="gesto-actual" class="gesto-actual" role="status" aria-live="polite">Activa los sensores</p>
+          <p id="aviso-pantalla" class="aviso-pantalla" hidden><i class="bi bi-phone-flip" aria-hidden="true"></i> Usa el teléfono en vertical</p>
+        </div>
+        <dl class="lecturas" aria-label="Lecturas en vivo">
+          <div><dt>alpha (Z)</dt><dd id="v-alpha">—</dd></div>
+          <div><dt>beta (X)</dt><dd id="v-beta">—</dd></div>
+          <div><dt>gamma (Y)</dt><dd id="v-gamma">—</dd></div>
+          <div><dt>acel. X</dt><dd id="v-ax">—</dd></div>
+          <div><dt>acel. Y</dt><dd id="v-ay">—</dd></div>
+          <div><dt>acel. Z</dt><dd id="v-az">—</dd></div>
+          <div><dt>relativo</dt><dd id="v-rel">—</dd></div>
+          <div><dt>vertical mundo</dt><dd id="v-vert">—</dd></div>
+          <div><dt>giro (°/s)</dt><dd id="v-rot">—</dd></div>
+        </dl>
+        <p id="v-metodo" class="dato-suave mb-0">Aceleración: —</p>
+      </section>
+
+      <!-- ================= Controles ================= -->
+      <section class="tarjeta" aria-labelledby="t-controles">
+        <div class="tarjeta-cab"><h2 id="t-controles"><i class="bi bi-joystick" aria-hidden="true"></i> Controles</h2></div>
+        <div class="fila-botones">
+          <button id="btn-sensores" class="btn btn-rosa" type="button"><i class="bi bi-broadcast" aria-hidden="true"></i> <span>Activar sensores</span></button>
+          <button id="btn-calibrar" class="btn btn-contorno" type="button" disabled><i class="bi bi-bullseye" aria-hidden="true"></i> Calibrar</button>
+          <div class="form-check form-switch interruptor">
+            <input class="form-check-input" type="checkbox" role="switch" id="sw-envio" disabled aria-describedby="sw-envio-ayuda">
+            <label class="form-check-label" for="sw-envio">Enviar a AWS</label>
+            <div id="sw-envio-ayuda" class="dato-suave">Apagado = modo local (simulación)</div>
+          </div>
+        </div>
+        <button id="btn-mantener" class="btn-mantener" type="button" disabled aria-describedby="mantener-ayuda">
+          <i class="bi bi-hand-index-thumb" aria-hidden="true"></i> <span id="mantener-texto">Mantén presionado para mover</span>
+        </button>
+        <p id="mantener-ayuda" class="dato-suave text-center mb-2">Al soltar se envía DETENER y se desarma. Armar exige la posición neutral. Teclado: mantén <kbd>Espacio</kbd>.</p>
+        <button id="btn-detener" class="btn btn-detener w-100" type="button"><i class="bi bi-stop-circle-fill" aria-hidden="true"></i> DETENER <kbd>Esc</kbd></button>
+        <div class="mecanismos" role="group" aria-label="Mecanismos restantes del catálogo">
+          <button class="btn btn-contorno" type="button" data-comando="LUCES"><i class="bi bi-lightbulb" aria-hidden="true"></i> Luces</button>
+          <button class="btn btn-contorno" type="button" data-comando="BOCINA"><i class="bi bi-megaphone" aria-hidden="true"></i> Bocina</button>
+          <button class="btn btn-contorno" type="button" data-comando="VELOCIDAD"><i class="bi bi-speedometer2" aria-hidden="true"></i> Velocidad</button>
+        </div>
+      </section>
+
+      <!-- ================= Simulador ================= -->
+      <details class="tarjeta simulador" id="simulador">
+        <summary><i class="bi bi-pc-display" aria-hidden="true"></i> Simulador de escritorio <span class="etiqueta-sim">SOLO LOCAL</span></summary>
+        <p class="dato-suave">Genera lecturas sintéticas cuando el equipo no tiene giroscopio. Mientras está activo, el envío a AWS queda bloqueado.</p>
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" role="switch" id="sw-simulador">
+          <label class="form-check-label" for="sw-simulador">Usar simulador</label>
+        </div>
+        <label class="form-label" for="sim-adelante">Inclinación adelante / atrás: <output id="o-adelante">0°</output></label>
+        <input type="range" class="form-range" id="sim-adelante" min="-45" max="45" value="0" disabled>
+        <label class="form-label" for="sim-lateral">Inclinación lateral: <output id="o-lateral">0°</output></label>
+        <input type="range" class="form-range" id="sim-lateral" min="-45" max="45" value="0" disabled>
+        <label class="form-label" for="sim-rotacion">Rotación (derecha +): <output id="o-rotacion">0°</output></label>
+        <input type="range" class="form-range" id="sim-rotacion" min="-60" max="60" value="0" disabled>
+        <div class="fila-botones">
+          <button id="sim-arriba" class="btn btn-contorno btn-sm" type="button" disabled><i class="bi bi-arrow-up" aria-hidden="true"></i> Sacudir arriba</button>
+          <button id="sim-abajo" class="btn btn-contorno btn-sm" type="button" disabled><i class="bi bi-arrow-down" aria-hidden="true"></i> Sacudir abajo</button>
+          <button id="sim-centro" class="btn btn-contorno btn-sm" type="button" disabled>Neutral</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="columna">
+      <!-- ================= Estado ================= -->
+      <section class="tarjeta" aria-labelledby="t-estado">
+        <div class="tarjeta-cab"><h2 id="t-estado"><i class="bi bi-shield-check" aria-hidden="true"></i> Estado de control</h2></div>
+        <div class="estado-fila">
+          <p id="estado-control" class="estado-control" data-estado="LOCAL" role="status" aria-live="polite">LOCAL</p>
+          <p id="estado-motivo" class="dato-suave mb-0">Modo local: se interpreta y se simula, sin enviar.</p>
+        </div>
+      </section>
+
+      <!-- ================= Cadena ================= -->
+      <section class="tarjeta" aria-labelledby="t-cadena">
+        <div class="tarjeta-cab"><h2 id="t-cadena"><i class="bi bi-arrow-left-right" aria-hidden="true"></i> Gesto → solicitud → evento</h2></div>
+        <dl class="cadena">
+          <div><dt>Gesto detectado</dt><dd id="cad-gesto">—</dd></div>
+          <div><dt>Comando solicitado</dt><dd id="cad-solicitud">—</dd></div>
+          <div><dt>Respuesta HTTP (API AWS)</dt><dd id="cad-http">—</dd></div>
+          <div><dt>Último evento WSS</dt><dd id="cad-wss">—</dd></div>
+          <div class="ancho"><dt>Correlación</dt><dd id="cad-correlacion">—</dd></div>
+        </dl>
+        <p class="nota-fisica"><i class="bi bi-info-circle" aria-hidden="true"></i> El evento WSS confirma que la API registró y publicó la orden; <strong>no</strong> confirma movimiento físico (el vehículo no se conecta en esta práctica).</p>
+      </section>
+
+      <!-- ================= Ajustes ================= -->
+      <section class="tarjeta" aria-labelledby="t-ajustes">
+        <div class="tarjeta-cab"><h2 id="t-ajustes"><i class="bi bi-sliders" aria-hidden="true"></i> Signos de los ejes</h2></div>
+        <p class="dato-suave">Verifícalos con tu teléfono: si al inclinar hacia delante aparece «atrás», invierte ese eje.</p>
+        <div class="fila-botones">
+          <div class="form-check"><input class="form-check-input" type="checkbox" id="inv-beta"><label class="form-check-label" for="inv-beta">Invertir beta</label></div>
+          <div class="form-check"><input class="form-check-input" type="checkbox" id="inv-gamma"><label class="form-check-label" for="inv-gamma">Invertir gamma</label></div>
+          <div class="form-check"><input class="form-check-input" type="checkbox" id="inv-alpha"><label class="form-check-label" for="inv-alpha">Invertir alpha</label></div>
+        </div>
+      </section>
+
+      <!-- ================= Gestos ================= -->
+      <section class="tarjeta" aria-labelledby="t-gestos">
+        <div class="tarjeta-cab"><h2 id="t-gestos"><i class="bi bi-list-check" aria-hidden="true"></i> Movimientos y comandos reales</h2></div>
+        <div class="tabla-caja">
+          <table class="tabla">
+            <caption class="visually-hidden">Correspondencia entre movimientos del teléfono y comandos del catálogo</caption>
+            <thead><tr><th scope="col">Movimiento del teléfono</th><th scope="col">Comando</th><th scope="col">Código</th><th scope="col">Tipo</th></tr></thead>
+            <tbody id="leyenda-cuerpo"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================= Consola ================= -->
+      <section class="tarjeta consola-tarjeta" aria-labelledby="t-consola">
+        <div class="tarjeta-cab">
+          <h2 id="t-consola"><i class="bi bi-terminal" aria-hidden="true"></i> Consola</h2>
+          <button id="btn-caida-wss" class="btn btn-contorno btn-sm" type="button" disabled><i class="bi bi-plug" aria-hidden="true"></i> Simular caída WSS</button>
+          <button id="btn-limpiar" class="btn btn-contorno btn-sm" type="button"><i class="bi bi-eraser" aria-hidden="true"></i> Limpiar</button>
+        </div>
+        <ol id="consola" class="consola" aria-live="polite" aria-relevant="additions"></ol>
+      </section>
+    </div>
+  </main>
+
+  <footer class="pie">
+    Desarrollado por <strong>Ximena Nava Escamilla</strong> · Implementación de soluciones IoT · TecNM Campus Pachuca · 2026 ·
+    las lecturas se procesan en el teléfono; solo se envían comandos
+  </footer>
+
+  <dialog id="dialogo-sesion" class="dialogo" aria-labelledby="t-sesion">
+    <form id="form-sesion" method="dialog" novalidate>
+      <h2 id="t-sesion"><i class="bi bi-person-lock" aria-hidden="true"></i> Sesión con la API</h2>
+      <p class="dato-suave">Usa tu cuenta de la plataforma (Administrador o Comprador) o prueba como Invitado (3 min, comandos restringidos).</p>
+      <label class="form-label" for="sesion-usuario">Usuario</label>
+      <input class="form-control" id="sesion-usuario" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label class="form-label mt-2" for="sesion-clave">Contraseña</label>
+      <input class="form-control" id="sesion-clave" name="password" type="password" autocomplete="current-password" required>
+      <p id="sesion-error" class="error-form" role="alert"></p>
+      <div class="dialogo-acciones">
+        <button id="btn-invitado" class="btn btn-contorno" type="button"><i class="bi bi-stopwatch" aria-hidden="true"></i> Probar como Invitado</button>
+        <span class="flex-grow-1"></span>
+        <button id="btn-sesion-cancelar" class="btn btn-contorno" type="button">Cancelar</button>
+        <button id="btn-sesion-entrar" class="btn btn-rosa" type="submit">Entrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
