@@ -62,8 +62,8 @@ practica-5-2-sensores-iot/
 | Bajar el lado derecho (orugas) | gamma ↑ | > 10° | GIRAR_DERECHA | 4 | sostenido |
 | Girar el teléfono plano a la izquierda (cabina) | alpha ↑ | > 15° | MOVER_IZQUIERDA | 7 | sostenido |
 | Girar el teléfono plano a la derecha (cabina) | alpha ↓ | > 15° | MOVER_DERECHA | 8 | sostenido |
-| Sacudida corta hacia arriba (pala) | vertical mundo | > 5 m/s², frenado en 100–300 ms | SUBIR_BRAZO | 5 | pulso 500 ms + DETENER |
-| Sacudida corta hacia abajo (pala) | vertical mundo | > 5 m/s², frenado en 100–300 ms | BAJAR_BRAZO | 6 | pulso 500 ms + DETENER |
+| Sacudida corta hacia arriba (pala) | vertical mundo | > 3.5 m/s² (ajustable 2–8), frenado en 50–400 ms | SUBIR_BRAZO | 5 | pulso 500 ms + DETENER |
+| Sacudida corta hacia abajo (pala) | vertical mundo | > 3.5 m/s² (ajustable 2–8), frenado en 50–400 ms | BAJAR_BRAZO | 6 | pulso 500 ms + DETENER |
 | Posición neutral, conflicto o datos inválidos | — | — | DETENER | 9 | inmediato |
 | Botones táctiles | — | — | LUCES / BOCINA / VELOCIDAD | 10 / 11 / 12 | pulso |
 

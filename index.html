@@ -76,6 +76,11 @@
           <div><dt>vertical mundo</dt><dd id="v-vert">—</dd></div>
           <div><dt>giro (°/s)</dt><dd id="v-rot">—</dd></div>
         </dl>
+        <div class="medidor-sacudida" aria-label="Pico de aceleración vertical">
+          <div class="medidor-fila"><span>Pico vertical (últimos 2 s)</span><strong id="v-pico">—</strong></div>
+          <div class="medidor-barra"><div id="v-pico-barra"></div><div id="v-pico-umbral" class="medidor-umbral"></div></div>
+          <p id="ultimo-brazo" class="ultimo-brazo" role="status" aria-live="polite">Brazo: sin sacudidas todavía</p>
+        </div>
         <p id="v-metodo" class="dato-suave mb-0">Aceleración: —</p>
       </section>
 
@@ -157,6 +162,9 @@
           <div class="form-check"><input class="form-check-input" type="checkbox" id="inv-gamma"><label class="form-check-label" for="inv-gamma">Invertir gamma</label></div>
           <div class="form-check"><input class="form-check-input" type="checkbox" id="inv-alpha"><label class="form-check-label" for="inv-alpha">Invertir alpha</label></div>
         </div>
+        <label for="sens-sacudida" class="form-label mt-3 mb-1">Umbral de sacudida (brazo): <strong id="sens-valor">3.5</strong> m/s²</label>
+        <input type="range" class="form-range" id="sens-sacudida" min="2" max="8" step="0.5" value="3.5">
+        <p class="dato-suave mb-0">Más bajo = más sensible. Si al sacudir el «Pico vertical» no pasa la línea amarilla, bájalo; si se activa solo, súbelo.</p>
       </section>
 
       <!-- ================= Gestos ================= -->

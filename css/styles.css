@@ -181,3 +181,13 @@ kbd { background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .35)
   .interruptor { width: 100%; margin: 4px 0 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Medidor de sacudidas */
+.medidor-sacudida { margin-top: .75rem; }
+.medidor-fila { display: flex; justify-content: space-between; font-size: .85rem; opacity: .9; }
+.medidor-barra { position: relative; height: 10px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; margin: .3rem 0; }
+#v-pico-barra { height: 100%; width: 0; background: linear-gradient(90deg, #22d3ee, #a855f7); transition: width .12s; }
+.medidor-umbral { position: absolute; top: 0; bottom: 0; width: 2px; background: #facc15; }
+.ultimo-brazo { margin: .25rem 0 0; font-weight: 600; font-size: .9rem; opacity: .85; }
+.ultimo-brazo.activo { color: #facc15; opacity: 1; animation: destello .9s ease-out; }
+@keyframes destello { from { transform: scale(1.08); } to { transform: scale(1); } }

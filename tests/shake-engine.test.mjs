@@ -53,8 +53,8 @@ test('movimientos cotidianos (≤ 3 m/s² con ruido) no disparan nada', () => {
   assert.equal(correr(vida).length, 0);
 });
 
-test('sacudida débil (bajo 5 m/s²) no cuenta', () => {
-  assert.equal(correr(sacudida({ A: 4.5 })).length, 0);
+test('sacudida débil (bajo el umbral de 3.5 m/s²) no cuenta', () => {
+  assert.equal(correr(sacudida({ A: 3.0 })).length, 0);
 });
 
 test('sin acceleration: gravedad estimada, primero no fiable y luego detecta', () => {

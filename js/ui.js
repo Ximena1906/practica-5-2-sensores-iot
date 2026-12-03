@@ -110,6 +110,21 @@ export function lecturas({ o, m, rel, vertical, metodo, hz }) {
   $('frecuencia').textContent = hz ? `${Math.round(hz)} Hz` : '— Hz';
 }
 
+/** Medidor del pico vertical (escala 0–12 m/s²) con la línea del umbral. */
+export function pico(valor, umbral) {
+  const escala = 12;
+  $('v-pico').textContent = typeof valor === 'number' ? `${valor.toFixed(1)} m/s²` : '—';
+  $('v-pico-barra').style.width = `${Math.min(100, ((valor || 0) / escala) * 100)}%`;
+  $('v-pico-umbral').style.left = `${Math.min(100, (umbral / escala) * 100)}%`;
+}
+
+/** Aviso grande del último gesto del brazo reconocido. */
+export function ultimoBrazo(evento, comando) {
+  const el = $('ultimo-brazo');
+  el.textContent = `Brazo: ${evento === 'SACUDIR_ARRIBA' ? '↑' : '↓'} ${comando} (${hora()})`;
+  el.classList.remove('activo'); void el.offsetWidth; el.classList.add('activo');
+}
+
 // ------------------------------------------------------------------ tabla de movimientos
 export function leyenda(catalogo) {
   const porNombre = new Map((catalogo || []).map((c) => [c.nombre, c]));

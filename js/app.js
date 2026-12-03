@@ -50,7 +50,10 @@ const controlador = crearControlador({
   alEvento: eventoControl,
 });
 const ws = crearClienteWs({ alEvento: eventoWs, alEstado: estadoWs });
-const detector = crearDetectorSacudidas();
+const CLAVE_SACUDIDA = 'se52_umbral_sacudida';
+const ajustesSacudida = { ...UMBRALES, umbralSacudida: leerUmbralSacudida() };   // copia mutable: el control deslizante cambia el umbral
+const detector = crearDetectorSacudidas({ umbrales: ajustesSacudida });
+const picos = [];                                                                // [{t, v}] de los últimos 2 s
 const sensores = crearGestorSensores({
   alOrientacion: (o) => { if (S.fuente === 'sensores') procesarOrientacion(o); },
   alMovimiento: (m) => { if (S.fuente === 'sensores') procesarMovimiento(m); },
@@ -75,8 +78,13 @@ function procesarMovimiento(m) {
   S.vertical = r.vertical;
   S.metodo = r.fiable ? r.metodo : `${r.metodo} (no fiable: sacudidas deshabilitadas)`;
   S.sacudidaEnCurso = r.enCurso;
+  if (typeof r.vertical === 'number' && r.fiable) {
+    picos.push({ t: m.t, v: Math.abs(r.vertical) });
+    while (picos.length && m.t - picos[0].t > 2000) picos.shift();
+  }
   if (r.evento) {
     S.sacudidaEvento = r.evento;
+    ui.ultimoBrazo(r.evento, GESTOS[r.evento].comando);
     ui.log(`Sacudida reconocida: ${r.evento} → ${GESTOS[r.evento].comando} (${r.metodo})`, controlador.sosteniendo ? '' : 'local');
   }
 }
@@ -117,6 +125,7 @@ function tic() {
   if (++S.tick % 6 === 0) {                                // ~4 veces por segundo
     const ahora = performance.now();
     if (ahora - S.muestras.desde >= 1000) { S.muestras.hz = (S.muestras.n * 1000) / (ahora - S.muestras.desde); S.muestras.n = 0; S.muestras.desde = ahora; }
+    ui.pico(picos.length ? Math.max(...picos.map((p) => p.v)) : null, ajustesSacudida.umbralSacudida);
     ui.lecturas({ o: S.fuente === 'sensores' ? sensores.ultimaOrientacion : S.filtrada, m: S.movimiento, rel, vertical: S.vertical, metodo: S.metodo, hz: S.fuente ? S.muestras.hz : 0 });
     actualizarControles();
   }
@@ -389,6 +398,15 @@ function perfilSacudida(dir) {                                              // a
   return out;
 }
 
+// ------------------------------------------------------------------ umbral de sacudida (ajustable)
+function leerUmbralSacudida() {
+  try {
+    const v = Number(localStorage.getItem(CLAVE_SACUDIDA));
+    if (Number.isFinite(v) && v >= 2 && v <= 8) return v;
+  } catch { /* sin almacenamiento */ }
+  return UMBRALES.umbralSacudida;
+}
+
 // ------------------------------------------------------------------ calibración
 function leerAjustes() {
   try {
@@ -511,6 +529,17 @@ $('btn-detener').addEventListener('click', () => detenerManual('botón DETENER')
 $('btn-limpiar').addEventListener('click', ui.limpiarConsola);
 $('btn-caida-wss').addEventListener('click', () => { ui.log('Prueba D: se cierra el WSS a propósito', 'aviso'); ws.simularCaida(); });
 for (const b of document.querySelectorAll('.mecanismos .btn')) b.addEventListener('click', () => { controlador.boton(b.dataset.comando, performance.now()); });
+const deslizador = $('sens-sacudida');
+deslizador.value = String(ajustesSacudida.umbralSacudida);
+$('sens-valor').textContent = ajustesSacudida.umbralSacudida.toFixed(1);
+deslizador.addEventListener('input', () => {
+  const v = Number(deslizador.value);
+  if (!Number.isFinite(v)) return;
+  ajustesSacudida.umbralSacudida = v;
+  $('sens-valor').textContent = v.toFixed(1);
+  try { localStorage.setItem(CLAVE_SACUDIDA, String(v)); } catch { /* sin almacenamiento */ }
+});
+deslizador.addEventListener('change', () => ui.log(`Umbral de sacudida: ${ajustesSacudida.umbralSacudida.toFixed(1)} m/s²`));
 swEnvio.addEventListener('change', () => (swEnvio.checked ? habilitarEnvio() : deshabilitarEnvio()));
 $('sw-simulador').addEventListener('change', (e) => (e.target.checked ? encenderSimulador() : apagarSimulador()));
 for (const id of ['sim-adelante', 'sim-lateral', 'sim-rotacion']) {

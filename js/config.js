@@ -42,9 +42,9 @@ export const UMBRALES = Object.freeze({
   // --- Datos válidos (sensor-manager.js / controlador)
   muestraVieja: 300,             // ms sin muestras → datos obsoletos → DETENER
   // --- Sacudidas (shake-engine.js)
-  umbralSacudida: 5,             // m/s² en el eje vertical del mundo
-  ventanaMin: 100,               // ms entre el inicio del gesto y el frenado contrario
-  ventanaMax: 300,
+  umbralSacudida: 3.5,           // m/s² en el eje vertical del mundo (ajustable en la interfaz: 2–8)
+  ventanaMin: 50,                // ms entre el inicio del gesto y el frenado contrario
+  ventanaMax: 400,
   bloqueoSacudida: 800,          // ms en que no se reconoce otra sacudida (no se cuenta el frenado)
   pulsoSacudida: 500,            // duración simulada del pulso; después se envía DETENER
   gravedadTolerancia: 1.2,       // |g| estimada en 9.81 ± 1.2 m/s² en reposo para volverse fiable (deja de serlo > ±3.6)
